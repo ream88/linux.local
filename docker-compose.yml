@@ -1,0 +1,77 @@
+services:
+  nginx:
+    image: nginx
+    container_name: nginx
+    network_mode: host
+    restart: unless-stopped
+    volumes:
+      - ./nginx/dist:/etc/nginx/html
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf
+
+  tailscale:
+    image: tailscale/tailscale
+    container_name: tailscale
+    network_mode: host
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    volumes:
+      - /var/lib:/var/lib
+      - /dev/net/tun:/dev/net/tun
+    environment:
+      - TS_AUTHKEY=${TS_AUTHKEY:-}
+      - TS_STATE_DIR=/var/lib/tailscale
+      - TS_AUTH_ONCE=true
+      - TS_ROUTES=10.0.0.0/24
+      - TS_EXTRA_ARGS=--advertise-exit-node
+
+  watchyourlan:
+    image: aceberg/watchyourlan
+    container_name: wyl
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      - IFACES=enp1s0 wlp2s0
+      - TZ=Europe/Vienna
+    volumes:
+      - watchyourlan:/data/WatchYourLAN
+
+  homebridge:
+    image: homebridge/homebridge
+    container_name: homebridge
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      - TZ=Europe/Vienna
+    volumes:
+      - ./homebridge:/homebridge
+
+  pihole:
+    image: pihole/pihole:latest
+    container_name: pihole
+    network_mode: host
+    restart: unless-stopped
+    dns:
+      - 1.1.1.1
+      - 8.8.4.4
+      - 8.8.8.8
+    environment:
+      - VIRTUAL_HOST=docker.local
+      - FTLCONF_webserver_port=8889
+      - TZ=Europe/Vienna
+    volumes:
+      - ./pihole/etc-pihole:/etc/pihole
+      - ./pihole/etc-dnsmasq.d:/etc/dnsmasq.d
+
+  mosquitto:
+    image: eclipse-mosquitto
+    container_name: mosquitto
+    restart: unless-stopped
+    ports:
+      - 1883:1883
+      - 9001:9001
+    entrypoint: ["sh", "-c", "echo 'allow_anonymous true' > /tmp/mosquitto.conf && echo 'listener 1883' >> /tmp/mosquitto.conf && exec mosquitto -c /tmp/mosquitto.conf"]
+
+volumes:
+  watchyourlan:

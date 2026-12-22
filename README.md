@@ -8,12 +8,29 @@ Ubuntu 25.10.
 
 - ### [Tailscale](https://tailscale.com)
 
-  Requires a [Tailscale Key](https://console.tailscale.com/admin/settings/keys) to be set before starting:
+  Needs a [Tailscale key](https://console.tailscale.com/admin/settings/keys)
+  (one-off, non-ephemeral) for the first login only:
 
   ```sh
   export TS_AUTHKEY=tskey-auth-xxxxxxxxxxxxxxxx
   docker compose up -d tailscale
   ```
+
+  The login is then stored in `/var/lib/tailscale` and survives reboots and
+  updates, which requires these settings in `docker-compose.yml`:
+
+  ```yaml
+  environment:
+    - TS_AUTHKEY=${TS_AUTHKEY:-}
+    - TS_STATE_DIR=/var/lib/tailscale
+    - TS_AUTH_ONCE=true
+    - TS_ROUTES=10.0.0.0/24
+    - TS_EXTRA_ARGS=--advertise-exit-node
+  ```
+
+  After the first login, open the machine in the
+  [admin console](https://console.tailscale.com/admin/machines), disable key
+  expiry and approve the subnet route and exit node.
 
 - ### [Homebridge](https://github.com/homebridge/docker-homebridge)
 
